@@ -50,6 +50,7 @@
     "build:debug": "napi build --platform",
     "prepublishOnly": "napi pre-publish -t npm",
     "test": "ava",
+    "test:e2e": "ava --config e2e/ava.config.mjs",
     "universal": "napi universalize",
     "version": "napi version"
   },
