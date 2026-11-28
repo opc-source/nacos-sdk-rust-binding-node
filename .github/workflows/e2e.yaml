@@ -1,0 +1,119 @@
+name: E2E
+
+env:
+  DEBUG: napi:*
+  APP_NAME: nacos-sdk-rust-binding-node
+  CARGO_NET_GIT_FETCH_WITH_CLI: true
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+
+'on':
+  push:
+    branches:
+      - main
+      - ci-*
+    tags-ignore:
+      - '**'
+    paths-ignore:
+      - '**/*.md'
+      - LICENSE
+      - '**/*.gitignore'
+      - .editorconfig
+      - docs/**
+  pull_request: null
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e-nacos:
+    name: e2e - Nacos ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: v2.5.4
+          - version: v3.3.0
+    services:
+      nacos:
+        image: nacos/nacos-server:${{ matrix.version }}
+        env:
+          MODE: standalone
+          NACOS_AUTH_ENABLE: 'false'
+          NACOS_AUTH_ADMIN_ENABLE: 'false'
+          NACOS_AUTH_CONSOLE_ENABLE: 'false'
+          NACOS_AUTH_TOKEN: VGhpc0lzTXlDdXN0b21TZWNyZXRLZXkwMTIzNDU2Nzg=
+          NACOS_AUTH_IDENTITY_KEY: nacos-test
+          NACOS_AUTH_IDENTITY_VALUE: nacos-test
+        ports:
+          - 8848:8848
+          - 9848:9848
+          - 10848:8080
+        options: >-
+          --health-cmd "curl -f http://localhost:8848/nacos/v1/console/health/readiness || curl -f http://localhost:8080/v3/console/health/readiness"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          check-latest: true
+          cache: yarn
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+      - name: Cache cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-e2e-cargo-${{ matrix.version }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-e2e-cargo-${{ matrix.version }}-
+      - name: Install dependencies
+        run: corepack yarn install
+      - name: Build binding
+        run: corepack yarn build
+      - name: Wait for Nacos
+        run: |
+          echo "Waiting for Nacos ${{ matrix.version }} to be ready..."
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8848/nacos/v1/ns/operator/metrics > /dev/null 2>&1 \
+              && { curl -sf http://localhost:8848/nacos/v1/console/health/readiness > /dev/null 2>&1 \
+                || curl -sf http://localhost:10848/v3/console/health/readiness > /dev/null 2>&1; }; then
+              echo "Nacos is ready"
+              exit 0
+            fi
+            echo "Attempt $i/30: Nacos not ready yet..."
+            sleep 2
+          done
+          echo "Timeout waiting for Nacos"
+          exit 1
+      - name: Run e2e tests
+        run: corepack yarn test:e2e
+        env:
+          NACOS_SERVER_ADDR: 127.0.0.1:8848
+      - name: Collect diagnostics
+        if: failure()
+        run: |
+          mkdir -p diagnostics
+          docker logs "${{ job.services.nacos.id }}" > diagnostics/nacos.log 2>&1 || true
+          if [ -d "$HOME/logs/nacos" ]; then
+            cp -r "$HOME/logs/nacos" diagnostics/nacos-client
+          fi
+      - name: Upload diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-diagnostics-${{ matrix.version }}
+          path: diagnostics
+          if-no-files-found: ignore

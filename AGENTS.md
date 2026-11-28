@@ -89,6 +89,35 @@ yarn test __test__/index.spec.mjs
 
 Note: Tests require the native addon to be built first (`index.node` must exist).
 
+### End-to-end tests
+
+`e2e/` holds integration tests that talk to a real Nacos server. They are not
+picked up by `yarn test`, so the offline test jobs keep working unchanged.
+Build the addon first (`yarn build` or `yarn build:debug`), then:
+
+```bash
+# Against a Nacos server on 127.0.0.1:8848 (default)
+yarn test:e2e
+```
+
+Bring up a local server with podman (the 8080 mapping is only needed for the
+Nacos 3.x readiness endpoint):
+
+```bash
+podman run -d --name nacos-e2e -e MODE=standalone \
+  -p 8848:8848 -p 9848:9848 -p 10848:8080 nacos/nacos-server:v2.5.4
+```
+
+Environment variables:
+
+- `NACOS_SERVER_ADDR`: Server address (default: `127.0.0.1:8848`)
+- `NACOS_NAMESPACE`: Namespace ID (default: empty, i.e. `public`)
+- `NACOS_E2E_GROUP`: Group used for both config and naming (default: `DEFAULT_GROUP`)
+- `NACOS_E2E_TIMEOUT_MS`: Per-wait timeout (default: `20000`)
+
+The `E2E` workflow (`.github/workflows/e2e.yaml`) runs these tests against
+standalone `nacos/nacos-server` v2.5.4 and v3.3.0.
+
 ## Environment Variables
 
 - `NACOS_CLIENT_LOGGER_LEVEL`: Log level (default: `INFO`, logs to `$HOME/logs/nacos/`)
