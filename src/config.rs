@@ -106,7 +106,7 @@ impl NacosConfigClient {
       .get_config(data_id, group)
       .await
       .map_err(|nacos_err| Error::from_reason(nacos_err.to_string()))?;
-    Ok(transfer_conf_resp(config_resp))
+    Ok(transfer_conf_resp(&config_resp))
   }
 
   /// Publish config.
@@ -194,18 +194,15 @@ pub struct NacosConfigChangeListener {
 }
 
 impl nacos_sdk::api::config::ConfigChangeListener for NacosConfigChangeListener {
-  fn notify(&self, config_resp: nacos_sdk::api::config::ConfigResponse) {
-    let listen = self.func.clone();
-
-    let conf_resp = transfer_conf_resp(config_resp);
-
-    std::thread::spawn(move || {
-      listen.call(Ok(conf_resp), ThreadsafeFunctionCallMode::NonBlocking);
-    });
+  fn notify(&self, config_resp: Arc<nacos_sdk::api::config::ConfigResponse>) {
+    let conf_resp = transfer_conf_resp(&config_resp);
+    self
+      .func
+      .call(Ok(conf_resp), ThreadsafeFunctionCallMode::NonBlocking);
   }
 }
 
-fn transfer_conf_resp(config_resp: nacos_sdk::api::config::ConfigResponse) -> NacosConfigResponse {
+fn transfer_conf_resp(config_resp: &nacos_sdk::api::config::ConfigResponse) -> NacosConfigResponse {
   NacosConfigResponse {
     namespace: config_resp.namespace().to_string(),
     data_id: config_resp.data_id().to_string(),

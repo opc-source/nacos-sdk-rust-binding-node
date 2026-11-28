@@ -261,22 +261,18 @@ pub struct NacosNamingEventListener {
 
 impl nacos_sdk::api::naming::NamingEventListener for NacosNamingEventListener {
   fn event(&self, event: Arc<nacos_sdk::api::naming::NamingChangeEvent>) {
-    let listen = self.func.clone();
-
-    if event.instances.is_none() {
+    let Some(rust_instances) = event.instances.as_ref() else {
       return;
-    }
-
-    let rust_instances = event.instances.clone().unwrap();
+    };
 
     let js_instances = rust_instances
       .iter()
       .map(transfer_rust_instance_to_js)
       .collect();
 
-    std::thread::spawn(move || {
-      listen.call(Ok(js_instances), ThreadsafeFunctionCallMode::NonBlocking);
-    });
+    self
+      .func
+      .call(Ok(js_instances), ThreadsafeFunctionCallMode::NonBlocking);
   }
 }
 
