@@ -1,10 +1,14 @@
-use napi::threadsafe_function::*;
+use napi::{bindgen_prelude::FnArgs, threadsafe_function::*};
 use std::sync::Arc;
+
+pub(crate) type NacosConfigFilterValue = (Option<NacosConfigReq>, Option<NacosConfigResp>);
+pub(crate) type NacosConfigFilterTsFn =
+  ThreadsafeFunction<FnArgs<NacosConfigFilterValue>, NacosConfigFilterValue>;
 
 /// [`config_filter`] It is an advanced feature that does not need to be used by default;
 /// For example: 1. Encrypt ConfigReq.content value and then request; 2. Decrypt ConfigResp.content to get the value.
 pub struct NacosConfigFilter {
-  pub(crate) func: Arc<ThreadsafeFunction<(Option<NacosConfigReq>, Option<NacosConfigResp>)>>,
+  pub(crate) func: Arc<NacosConfigFilterTsFn>,
 }
 
 #[async_trait::async_trait]
@@ -23,9 +27,9 @@ impl nacos_sdk::api::plugin::ConfigFilter for NacosConfigFilter {
         encrypted_data_key: config_req.encrypted_data_key.clone(),
       };
 
-      let (after_js_config_req, _): (Option<NacosConfigReq>, Option<NacosConfigResp>) = self
+      let (after_js_config_req, _): NacosConfigFilterValue = self
         .func
-        .call_async(Ok((Some(js_config_req), None)))
+        .call_async(Ok(FnArgs::from((Some(js_config_req), None))))
         .await
         .unwrap();
 
@@ -46,9 +50,9 @@ impl nacos_sdk::api::plugin::ConfigFilter for NacosConfigFilter {
         encrypted_data_key: config_resp.encrypted_data_key.clone(),
       };
 
-      let (_, after_js_config_resp): (Option<NacosConfigReq>, Option<NacosConfigResp>) = self
+      let (_, after_js_config_resp): NacosConfigFilterValue = self
         .func
-        .call_async(Ok((None, Some(js_config_resp))))
+        .call_async(Ok(FnArgs::from((None, Some(js_config_resp)))))
         .await
         .unwrap();
 

@@ -13,13 +13,20 @@ pub struct NacosConfigClient {
 impl NacosConfigClient {
   /// Build a Config Client.
   #[napi(constructor)]
+  #[allow(clippy::type_complexity)]
   pub fn new(
     client_options: crate::ClientOptions,
     config_filter: Option<
-      ThreadsafeFunction<(
-        Option<crate::NacosConfigReq>,
-        Option<crate::NacosConfigResp>,
-      )>,
+      ThreadsafeFunction<
+        FnArgs<(
+          Option<crate::NacosConfigReq>,
+          Option<crate::NacosConfigResp>,
+        )>,
+        (
+          Option<crate::NacosConfigReq>,
+          Option<crate::NacosConfigResp>,
+        ),
+      >,
     >,
   ) -> Result<NacosConfigClient> {
     let mut props = nacos_sdk::api::props::ClientProps::new()
