@@ -8,7 +8,9 @@ Tip: nacos-sdk-nodejs 仓库暂未提供 2.x gRPC 交互模式，为了能升级
 
 npm 包 -> https://www.npmjs.com/package/nacos-sdk-rust-binding-node
 
-> 依赖 `nacos-sdk 0.9.0-alpha`，要求 Nacos Server >= 2.3.0。
+> 依赖 `nacos-sdk 0.9.1`，要求 Nacos Server >= 2.3.0。
+
+`namespace` 传 `""` 或 `"public"` 均表示默认 public 命名空间。
 
 环境变量 `NACOS_CLIENT_LOGGER_LEVEL=INFO` 可设置日志打印级别，默认 INFO 
 - 客户端日志请在目录 `$HOME/logs/nacos/` 查看

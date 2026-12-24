@@ -30,7 +30,7 @@ pub struct ClientOptions {
   /// - Bare hostname (e.g. addr or addr:9090): uses default path /nacos/serverlist and default port 8080.
   /// Note: endpoint takes priority over server_addr when both are provided.
   pub endpoint: Option<String>,
-  /// Namespace/Tenant
+  /// Namespace/Tenant; "" and "public" both select the public namespace
   pub namespace: String,
   /// AppName
   pub app_name: Option<String>,
