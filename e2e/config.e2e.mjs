@@ -92,3 +92,17 @@ test.serial('config listener receives the pushed update', async (t) => {
     await client.removeConfig(dataId, GROUP).catch(() => {})
   }
 })
+
+test.serial('namespace "public" is an alias of the default public namespace', async (t) => {
+  const dataId = uniqueName('config-public-ns')
+  const content = `public-ns: ${Date.now()}`
+  const publicClient = new NacosConfigClient(clientOptions({ namespace: 'public' }))
+  const defaultClient = new NacosConfigClient(clientOptions({ namespace: '' }))
+
+  try {
+    t.true(await publicClient.publishConfig(dataId, GROUP, content))
+    t.is(await waitForContent(defaultClient, dataId, content), content)
+  } finally {
+    await publicClient.removeConfig(dataId, GROUP).catch(() => {})
+  }
+})

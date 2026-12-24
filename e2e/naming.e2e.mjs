@@ -122,3 +122,25 @@ test('batch register instances', async (t) => {
     )
   }
 })
+
+test('namespace "public" is an alias of the default public namespace', async (t) => {
+  const serviceName = uniqueName('naming-public-ns')
+  const registered = instance('10.20.30.44', 18085)
+  const publicClient = new NacosNamingClient(clientOptions({ namespace: 'public' }))
+  const defaultClient = new NacosNamingClient(clientOptions({ namespace: '' }))
+
+  try {
+    await publicClient.registerInstance(serviceName, GROUP, registered)
+
+    const all = await waitFor(
+      async () => {
+        const instances = await defaultClient.getAllInstances(serviceName, GROUP, undefined, false)
+        return contains(instances, registered) ? instances : undefined
+      },
+      `instance of ${serviceName} registered in namespace "public" to be visible in the default namespace`,
+    )
+    t.true(contains(all, registered))
+  } finally {
+    await publicClient.deregisterInstance(serviceName, GROUP, registered).catch(() => {})
+  }
+})

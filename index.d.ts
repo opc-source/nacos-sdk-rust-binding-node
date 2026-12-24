@@ -106,7 +106,7 @@ export interface ClientOptions {
    * Note: endpoint takes priority over server_addr when both are provided.
    */
   endpoint?: string
-  /** Namespace/Tenant */
+  /** Namespace/Tenant; "" and "public" both select the public namespace */
   namespace: string
   /** AppName */
   appName?: string
